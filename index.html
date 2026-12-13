@@ -14,6 +14,7 @@
   <meta name="theme-color" content="#0d0d0d">
   <link rel="apple-touch-icon" href="icon.png">
   <link rel="icon" type="image/png" href="icon.png">
+  <link rel="manifest" href="manifest.json">
 
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -129,6 +130,22 @@
 
     #install-banner .share { color: #0a84ff; font-weight: 700; }
 
+    #install-btn {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 6px 16px;
+      border: none;
+      border-radius: 999px;
+      background: #ff3b30;
+      color: #fff;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    #install-btn[hidden] { display: none; }
+
     #install-close {
       flex: none;
       width: 28px;
@@ -165,8 +182,12 @@
     <p class="credit">Created by <strong>Niv Bohbut</strong></p>
   </main>
 
-  <div id="install-banner" role="note">
-    <p>להורדת האפליקציה באייפון: לחץ על כפתור השיתוף בתחתית המסך <span class="share">⎋</span> ובחר 'הוסף למסך הבית'.</p>
+  <div id="install-banner" role="note" hidden>
+    <p id="install-text-ios" hidden>להורדת האפליקציה באייפון: לחץ על כפתור השיתוף בתחתית המסך <span class="share">⎋</span> ובחר 'הוסף למסך הבית'.</p>
+    <p id="install-text-android" hidden>
+      להורדת האפליקציה באנדרואיד: לחץ על התפריט <span class="share">⋮</span> בפינת המסך ובחר 'התקן אפליקציה' או 'הוסף למסך הבית'.
+      <br><button id="install-btn" type="button" hidden>התקן עכשיו</button>
+    </p>
     <button id="install-close" type="button" aria-label="סגור">✕</button>
   </div>
 
@@ -200,22 +221,10 @@
 
   <script>
     (function () {
-      // Web app manifest, inlined so the app stays a single HTML file
-      var base = location.href.replace(/[^/]*$/, '');
-      var manifest = {
-        name: 'Punch Sound',
-        short_name: 'Punch Sound',
-        start_url: location.href.split('#')[0],
-        scope: base,
-        display: 'standalone',
-        background_color: '#0d0d0d',
-        theme_color: '#0d0d0d',
-        icons: [{ src: base + 'icon.png', sizes: '512x512', type: 'image/png', purpose: 'any' }]
-      };
-      var link = document.createElement('link');
-      link.rel = 'manifest';
-      link.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(manifest));
-      document.head.appendChild(link);
+      // Service worker: needed for Android "Install app" (and offline start)
+      if ('serviceWorker' in navigator && location.protocol === 'https:') {
+        navigator.serviceWorker.register('sw.js').catch(function () {});
+      }
 
       // Sound
       var audio = new Audio('https://www.myinstants.com/media/sounds/rimshot.mp3');
@@ -238,12 +247,71 @@
 
       btn.addEventListener('click', punch);
 
-      // Install banner: hidden when launched from the home screen
+      // Play on open. Browsers (all of them on mobile) block sound until the
+      // user touches the page, so if autoplay is refused, play on the first
+      // touch anywhere instead.
+      function armFirstTouch() {
+        var events = ['touchend', 'pointerup', 'click'];
+        function disarm() {
+          events.forEach(function (t) { document.removeEventListener(t, onFirstTouch, true); });
+        }
+        function onFirstTouch(e) {
+          if (e.target.closest && e.target.closest('#install-banner')) return; // keep waiting
+          disarm();
+          if (btn.contains(e.target)) return; // the button plays on its own
+          punch();
+        }
+        events.forEach(function (t) { document.addEventListener(t, onFirstTouch, true); });
+      }
+
+      try {
+        var autoplay = audio.play();
+        if (autoplay && autoplay.then) {
+          autoplay.then(function () {
+            btn.classList.add('pressed');
+            setTimeout(function () { btn.classList.remove('pressed'); }, 120);
+          }, armFirstTouch);
+        } else {
+          armFirstTouch();
+        }
+      } catch (err) {
+        armFirstTouch();
+      }
+
+      // Install banner: iPhone or Android instructions, never once installed
       var banner = document.getElementById('install-banner');
+      var installBtn = document.getElementById('install-btn');
+      var ua = navigator.userAgent;
+      var isIOS = /iPhone|iPad|iPod/.test(ua) ||
+        (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); // iPadOS reports as Mac
+      var isAndroid = /Android/.test(ua);
       var standalone = window.navigator.standalone === true ||
         (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
 
-      if (standalone) banner.hidden = true;
+      if (!standalone && (isIOS || isAndroid)) {
+        document.getElementById(isIOS ? 'install-text-ios' : 'install-text-android').hidden = false;
+        banner.hidden = false;
+      }
+
+      // Android Chrome: offer a one-tap install button when the browser allows it
+      var deferredPrompt = null;
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        deferredPrompt = e;
+        if (isAndroid && !banner.hidden) installBtn.hidden = false;
+      });
+
+      installBtn.addEventListener('click', function () {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then(function (choice) {
+          if (choice.outcome === 'accepted') banner.hidden = true;
+          deferredPrompt = null;
+          installBtn.hidden = true;
+        });
+      });
+
+      window.addEventListener('appinstalled', function () { banner.hidden = true; });
 
       document.getElementById('install-close').addEventListener('click', function () {
         banner.hidden = true;
