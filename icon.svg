@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2a2a2e"/>
+      <stop offset="1" stop-color="#121214"/>
+    </linearGradient>
+    <linearGradient id="red" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff5a4f"/>
+      <stop offset="1" stop-color="#d92a20"/>
+    </linearGradient>
+    <linearGradient id="cone" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#e8e8ea"/>
+      <stop offset="1" stop-color="#b9b9be"/>
+    </linearGradient>
+  </defs>
+
+  <!-- background -->
+  <rect width="512" height="512" fill="url(#bg)"/>
+
+  <!-- speaker body + cone -->
+  <g transform="translate(0 20)">
+    <rect x="60" y="196" width="78" height="120" rx="14" fill="url(#cone)"/>
+    <path d="M138 206 L236 128 Q248 120 248 134 L248 378 Q248 392 236 384 L138 306 Z" fill="url(#cone)"/>
+    <rect x="72" y="212" width="12" height="88" rx="6" fill="#ffffff" opacity="0.5"/>
+
+    <!-- sound waves -->
+    <g fill="none" stroke="url(#red)" stroke-linecap="round">
+      <path d="M284 196 Q314 256 284 316" stroke-width="20"/>
+      <path d="M324 160 Q370 256 324 352" stroke-width="20" opacity="0.85"/>
+      <path d="M364 124 Q426 256 364 388" stroke-width="20" opacity="0.65"/>
+    </g>
+  </g>
+
+  <!-- PUNCH burst -->
+  <g transform="translate(316 102) rotate(-12)">
+    <path d="M-150 -6 L-120 -40 L-80 -22 L-40 -58 L0 -28 L44 -60 L80 -24 L124 -46 L140 -4
+             L170 22 L132 42 L144 82 L96 66 L58 98 L20 64 L-24 92 L-58 58 L-104 74 L-112 36 L-160 22 Z"
+          fill="url(#red)" stroke="#0d0d0d" stroke-width="8" stroke-linejoin="round"/>
+    <text x="4" y="40" text-anchor="middle"
+          font-family="Impact, 'Arial Black', 'Helvetica Neue', Arial, sans-serif"
+          font-weight="900" font-size="78" fill="#ffffff" stroke="#0d0d0d" stroke-width="3"
+          letter-spacing="2">PUNCH</text>
+  </g>
+</svg>
